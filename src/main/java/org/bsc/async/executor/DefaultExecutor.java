@@ -22,9 +22,12 @@ public interface DefaultExecutor {
 
         public Executor build() {
 
-            return ( task ) ->
-                        new Thread(task, "%s[%d]".formatted( requireNonNullElse(name, "AsyncGenerator"), ID_GENERATOR.getAndIncrement()))
-                                .start();
+            ThreadFactory factory = Thread.ofVirtual()
+                    .name("%s[%d]".formatted(
+                            requireNonNullElse(name, "AsyncGenerator"),
+                            ID_GENERATOR.getAndIncrement()))
+                    .factory();
+            return Executors.newThreadPerTaskExecutor(factory);
         }
     }
 
