@@ -10,8 +10,9 @@ Idea is to create an iterator-like interface that emit elements as [CompletableF
 ## Releases 
 
 **Note: ‼️**
-> From release 3.0.0 the miminum supported Java version is the `Java 17` and
-> will not be longer available the artifact `async-generator-jdk8`
+> From release 6.0.0, the minimum supported Java version is Java 21.
+> Releases 3.x through 5.x require Java 17. The `async-generator-jdk8` artifact
+> is no longer available from release 3.0.0 onward.
 
 
 ## Installation
@@ -21,13 +22,13 @@ Idea is to create an iterator-like interface that emit elements as [CompletableF
 <dependency>
     <groupId>org.bsc.async</groupId>
     <artifactId>async-generator</artifactId>
-    <version>5.2.1</version> <!-- Or the current release version -->
+    <version>6.0.0</version> <!-- Or the current release version -->
 </dependency>
 ```
 
 ## Building
 
-Use the included Maven Wrapper, pinned to Maven 3.9.16, with JDK 17 or newer:
+Use the included Maven Wrapper, pinned to Maven 3.9.16, with JDK 21:
 
 ```bash
 ./mvnw --version
