@@ -22,7 +22,7 @@ Idea is to create an iterator-like interface that emit elements as [CompletableF
 <dependency>
     <groupId>org.bsc.async</groupId>
     <artifactId>async-generator</artifactId>
-    <version>6.0.0</version> <!-- Or the current release version -->
+    <version>6.1.0</version> <!-- Or the current release version -->
 </dependency>
 ```
 
