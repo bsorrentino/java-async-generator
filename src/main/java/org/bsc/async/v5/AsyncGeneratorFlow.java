@@ -70,15 +70,27 @@ public interface AsyncGeneratorFlow {
 
     class Builder {
         private Processor<?> processor;
-        private Executor executor;
+        private Executor emitterExecutor;
+        private Executor iteratorExecutor;
         private IsCancellableEx parent;
 
         public <E> Builder processor( Processor<E> processor) {
             this.processor = processor;
             return this;
         }
+        public Builder emitterExecutor( Executor executor) {
+            this.emitterExecutor = executor;
+            return this;
+        }
+        /**
+         * @deprecated use {@link #emitterExecutor(Executor)} instead
+         */
+        @Deprecated( since = "6.1.0", forRemoval = true)
         public Builder executor( Executor executor) {
-            this.executor = executor;
+            return emitterExecutor( executor );
+        }
+        public Builder iteratorExecutor( Executor executor) {
+            this.iteratorExecutor = executor;
             return this;
         }
         public Builder cancelledBy( IsCancellableEx parent ) {
@@ -112,9 +124,12 @@ public interface AsyncGeneratorFlow {
                 processor = new BlockingQueueProcessor<>();
             }
             final var dispatcher = (Dispatcher<E>)processor.dispatcher();
-            final var cancellableDispatcher = new CancellableDispatcher<>(dispatcher, executor);
+            final var cancellableDispatcher = new CancellableDispatcher<>(dispatcher, emitterExecutor);
 
-            final var result = new AsyncGeneratorFlow.Generator<>( (Receiver<E>)processor.receiver(), cancellableDispatcher );
+            final var result = new AsyncGeneratorFlow.Generator<>(
+                    (Receiver<E>)processor.receiver(),
+                    cancellableDispatcher,
+                    iteratorExecutor);
 
             if( parent != null ) {
                 result.linkToParent(parent);
@@ -148,7 +163,8 @@ public interface AsyncGeneratorFlow {
         final CancellableDispatcher<E> cancellableDispatcher;
         private final AtomicReference<Registration> parentRegistration = new AtomicReference<>();
 
-        Generator(Receiver<E> receiver, CancellableDispatcher<E> cancellableDispatcher) {
+        Generator(Receiver<E> receiver, CancellableDispatcher<E> cancellableDispatcher, Executor executorIterator) {
+            super(executorIterator);
             this.receiver = requireNonNull(receiver, "receiver cannot be null");
             this.cancellableDispatcher = requireNonNull(cancellableDispatcher, "cancellableDispatcher cannot be null");
         }
