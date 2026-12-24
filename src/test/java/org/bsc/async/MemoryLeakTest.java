@@ -115,10 +115,11 @@ public class MemoryLeakTest {
     public void testCancelCleansResources() throws InterruptedException {
         int initialThreadCount = countAsyncGeneratorThreads();
 
+        final var elements = List.of("a", "b", "c");
         // Create and cancel cancellable generators
         for (int i = 0; i < 50; i++) {
-            AsyncGenerator.WithResult<String> gen =
-                new AsyncGenerator.WithResult<>(AsyncGenerator.from(List.of("a", "b", "c").iterator()));
+            final var  gen =
+                AsyncGenerator.from(elements.iterator());
             gen.next(); // Use the generator
             gen.cancel(true); // Cancel
             assertTrue(gen.isCancelled(), "Generator should be cancelled");

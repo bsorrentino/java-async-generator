@@ -27,9 +27,7 @@ class CancellableDispatcher<E> implements AsyncGeneratorFlow.Dispatcher<E>, Asyn
 
     public CancellableDispatcher(AsyncGeneratorFlow.Dispatcher<E> delegate, Executor executor) {
         this.delegate = requireNonNull(delegate, "delegate cannot be null");
-        this.executor = CancellableExecutor.of(requireNonNullElse(executor, DefaultExecutor.builder()
-                                                                                    .name("CancellableDispatcher")
-                                                                                    .build()));
+        this.executor = CancellableExecutor.of(requireNonNullElse(executor, DefaultExecutor.VIRTUAL_THREAD_PER_TASK.withName("CancellableDispatcher")));
     }
 
     void complete() {

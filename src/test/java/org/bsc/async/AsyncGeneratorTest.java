@@ -5,10 +5,12 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.*;
 import java.util.stream.Collectors;
 
 import static java.util.Arrays.asList;
+import static java.util.Optional.ofNullable;
 import static org.bsc.async.AsyncGenerator.IsCancellable.CANCELLED;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,10 +42,10 @@ public class AsyncGeneratorTest {
     @Test
     public void asyncGeneratorForEachCancelTest() throws Exception {
         final var data = List.of("e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e9", "e10");
-        final AsyncGenerator<String> it = AsyncGenerator.from(data.iterator());
+        final var it = AsyncGenerator.from(data.iterator());
         final var stepsBeforeInterruption = new CountDownLatch(4);
 
-        try( final var cancellableIt = new AsyncGenerator.WithResult<>(it)) {
+        try( final var cancellableIt = it) {
 
             CompletableFuture.runAsync(() -> {
                 try {
@@ -86,9 +88,9 @@ public class AsyncGeneratorTest {
     public void asyncGeneratorIteratorCancelTest() throws Exception {
 
         final var data = List.of("e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e9", "e10");
-        final AsyncGenerator<String> it = AsyncGenerator.from(data.iterator());
+        final var it = AsyncGenerator.from(data.iterator());
         final var stepsBeforeInterruption = new CountDownLatch(5);
-        try(final var cancellableIt = new AsyncGenerator.WithResult<>(it)) {
+        try(final var cancellableIt = it) {
 
             CompletableFuture.runAsync(() -> {
                 try {
@@ -146,7 +148,7 @@ public class AsyncGeneratorTest {
         final var taskIt = AsyncGenerator.from(data.iterator())
                 .flatMap( v -> Task.async(v, Duration.ofMillis(1000)) );
 
-        try( final var it = new AsyncGenerator.WithResult<>(taskIt) ) {
+        try( final var it = taskIt ) {
 
         CompletableFuture.runAsync(() -> {
             try {
@@ -159,7 +161,9 @@ public class AsyncGeneratorTest {
             }
         });
 
-        final var value = it.toCompletableFuture().join();
+        final var value = it.toCompletableFuture()
+                .exceptionally( ex -> ( ex.getCause() instanceof CancellationException ) ? CANCELLED : null )
+                .join();
 
         assertNotNull( value );
         assertEquals(CANCELLED, value);
@@ -484,9 +488,10 @@ public class AsyncGeneratorTest {
 
     }
 
-    static class AsyncGeneratorWithResult extends AsyncGenerator.Base<String> {
+    static class AsyncGeneratorWithResult extends AsyncGenerator.Base<String> implements AsyncGenerator.HasResultValue {
         final List<String> elements;
         int index = -1;
+        Object result;
 
         AsyncGeneratorWithResult(List<String> elements) {
             this.elements = elements;
@@ -497,19 +502,24 @@ public class AsyncGeneratorTest {
             ++index;
             if (index >= elements.size()) {
                 index = -1;
-                return Data.done(elements.size());
+                result = elements.size();
+                return Data.done(result);
             }
             return Data.of(elements.get(index));
         }
 
+        @Override
+        public Optional<Object> resultValue() {
+            return ofNullable(result);
+        }
     }
 
     @Test
     public void asyncGeneratorWithResultTest() throws Exception {
-        var generator = new AsyncGeneratorWithResult(
+        final var it = new AsyncGeneratorWithResult(
                 List.of("e1", "e2", "e3", "n1", "n2", "n3", "n4", "n5", "e4", "e5", "e6", "e7"));
 
-        AsyncGenerator<String> it = new AsyncGenerator.WithResult<>(generator);
+
 
         it.stream().forEach(System.out::print);
         System.out.println();

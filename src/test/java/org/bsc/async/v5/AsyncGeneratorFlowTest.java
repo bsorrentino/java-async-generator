@@ -107,7 +107,7 @@ public class AsyncGeneratorFlowTest {
         final String[] data = { "e1", "e2", "e3", "e4", "e5"};
 
         try( final var it = AsyncGeneratorFlow.builder()
-                                .executor(commonPool())
+                                .emitterExecutor(commonPool())
                                 .processor( new BlockingQueueProcessor<>())
                                 .<String>build( dispatcher -> {
             try {
@@ -153,7 +153,7 @@ public class AsyncGeneratorFlowTest {
         final var countDownForCancel = new CountDownLatch(countUntilCancel);
 
         try( final var it = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .processor( new BlockingQueueProcessor<>())
                 .<String>build( dispatcher -> {
             try {
@@ -207,7 +207,7 @@ public class AsyncGeneratorFlowTest {
 
         final Supplier<AsyncGeneratorFlow.Generator<String>> generator = () ->
                 AsyncGeneratorFlow.builder()
-                        .executor(Runnable::run)
+                        .emitterExecutor(Runnable::run)
                         .build( dispatcher -> {
 
                     try {
