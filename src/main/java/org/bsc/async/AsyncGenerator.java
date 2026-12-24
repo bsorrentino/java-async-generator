@@ -103,21 +103,29 @@ public interface AsyncGenerator<E> extends Iterable<E> {
 
         Executor executor;
 
+        protected Base() {
+            this.executor = null;
+        }
+
+        private void registerCleaner(Executor executor) {
+            if( executor instanceof ExecutorService executorService) {
+                this.cleanable = CLEANER.register(this, new CleanupAction(executorService, closed));
+            }
+        }
         /**
          * Creates a new Base instance and registers it with the Cleaner for automatic cleanup.
          */
-        protected Base() {
-
+        protected Base( Executor executor ) {
+            this.executor = executor;
+            registerCleaner(executor);
         }
 
         @Override
         public Executor executor() {
 
             if( executor == null ) {
-                executor = DefaultExecutor.builder().name("AsyncGenerator").build();
-                if( executor instanceof ExecutorService executorService) {
-                    this.cleanable = CLEANER.register(this, new CleanupAction(executorService, closed));
-                }
+                executor = DefaultExecutor.VIRTUAL_THREAD_PER_TASK.withName("AsyncGenerator");
+                registerCleaner(executor);
             }
             return executor;
         }
@@ -171,6 +179,13 @@ public interface AsyncGenerator<E> extends Iterable<E> {
 
         private final AtomicBoolean cancelled = new AtomicBoolean(false);
 
+        protected BaseCancellable(Executor executor) {
+            super(executor);
+        }
+        protected BaseCancellable() {
+            super(null);
+        }
+
         @Override
         public boolean isCancelled() {
             return cancelled.get();
@@ -207,6 +222,7 @@ public interface AsyncGenerator<E> extends Iterable<E> {
      *
      * @param <E> the type of elements in the generator
      */
+    @Deprecated(since = "6.1.0", forRemoval = true)
     class WithResult<E> extends BaseCancellable<E> implements HasResultValue {
 
         protected final AsyncGenerator<E> delegate;
@@ -268,6 +284,7 @@ public interface AsyncGenerator<E> extends Iterable<E> {
      *
      * @param <E> the type of elements in the generator
      */
+    @Deprecated(since = "6.1.0", forRemoval = true)
     class WithEmbed<E> extends BaseCancellable<E> implements HasResultValue {
         protected final Deque<Embed<E>> generatorStack = new ArrayDeque<>(2);
         private final Deque<Optional<Object>> returnValueStack = new ArrayDeque<>(2);
@@ -737,13 +754,9 @@ class Mapper<E, U> extends AsyncGenerator.BaseCancellable<U> implements AsyncGen
     final Function<E, U> mapFunction;
 
     protected Mapper(AsyncGenerator<E> delegate, Function<E, U> mapFunction) {
+        super(delegate.executor());
         this.delegate = requireNonNull(delegate, "delegate cannot be null");
         this.mapFunction = requireNonNull(mapFunction, "mapFunction cannot be null");
-    }
-
-    @Override
-    public final Executor executor() {
-        return delegate.executor();
     }
 
     /**
@@ -794,14 +807,10 @@ class FlatMapper<E, U> extends AsyncGenerator.BaseCancellable<U> implements Asyn
     final Function<E, CompletableFuture<U>> mapFunction;
 
     protected FlatMapper(AsyncGenerator<E> delegate, Function<E, CompletableFuture<U>> mapFunction) {
+        super(delegate.executor());
         this.delegate = requireNonNull(delegate, "delegate cannot be null");
         this.mapFunction = requireNonNull(mapFunction, "mapFunction cannot be null");
 
-    }
-
-    @Override
-    public final Executor executor() {
-        return delegate.executor();
     }
 
     /**
