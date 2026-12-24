@@ -155,7 +155,7 @@ public interface AsyncGeneratorFlow {
      *
      * @param <E> the type of elements in the queue
      */
-    class Generator<E> extends BaseCancellable<E> implements HasResultValue, IsCancellableEx {
+    class Generator<E> extends Base<E> implements HasResultValue, IsCancellableEx {
 
         private volatile Thread executorThread = null;
         private volatile Data<E> endData = null;
