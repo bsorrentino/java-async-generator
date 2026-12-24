@@ -4,7 +4,7 @@
 
     <groupId>org.bsc.async</groupId>
     <artifactId>async-generator</artifactId>
-    <version>6.0.0</version>
+    <version>6.1.0</version>
     <packaging>jar</packaging>
     <description>a Java version of Javascript async generator</description>
 
@@ -124,9 +124,11 @@
                 <version>3.13.0</version>
                 <configuration>
                     <release>21</release>
+<!--
                     <compilerArgs>
-                        <arg>--enable-preview</arg>
+                        <arg>&#45;&#45;enable-preview</arg>
                     </compilerArgs>
+-->
                 </configuration>
             </plugin>
 

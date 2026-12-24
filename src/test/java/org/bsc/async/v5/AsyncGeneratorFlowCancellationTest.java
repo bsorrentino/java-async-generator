@@ -44,9 +44,7 @@ public class AsyncGeneratorFlowCancellationTest {
     private static final int OWN_INTERRUPT_ATTEMPTS = 50;
 
     // private final ExecutorService executor = Executors.newCachedThreadPool();
-    private final Executor executor = DefaultExecutor.builder()
-                                        .name("AsyncGeneratorFlowCancellationTest")
-                                        .build();
+    private final Executor executor = DefaultExecutor.VIRTUAL_THREAD_PER_TASK.withName("AsyncGeneratorFlowCancellationTest");
 
     @AfterEach
     void shutdown() {
@@ -173,7 +171,7 @@ public class AsyncGeneratorFlowCancellationTest {
         var started = new CountDownLatch(1);
 
         try(var generator = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {
                     started.countDown();
                     try {
@@ -198,7 +196,7 @@ public class AsyncGeneratorFlowCancellationTest {
         var interruptLeftAfterRelease = new AtomicBoolean(true);
 
         try(var generator = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .processor(new BlockingQueueProcessor<String>(new ArrayBlockingQueue<>(1)))
                 .<String>build(dispatcher -> {
                     try {
@@ -229,7 +227,7 @@ public class AsyncGeneratorFlowCancellationTest {
         var laterWorkDone = new CountDownLatch(1);
 
         try(var generator = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .processor(processor)
                 .<String>build(dispatcher -> {
                     try {
@@ -258,7 +256,7 @@ public class AsyncGeneratorFlowCancellationTest {
         var nextCallInterrupted = new CountDownLatch(1);
 
         try(var generator = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .processor(new BlockingQueueProcessor<String>(new ArrayBlockingQueue<>(1)))
                 .<String>build(dispatcher -> {
                     try {
@@ -284,7 +282,7 @@ public class AsyncGeneratorFlowCancellationTest {
     @Test
     public void nextAfterCancelDoesNotWaitForTheEmitter() throws Exception {
         try(var generator = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {
                     try {
                         new CountDownLatch(1).await();
@@ -305,7 +303,7 @@ public class AsyncGeneratorFlowCancellationTest {
     public void cancelWithoutInterruptReleasesAConsumerBlockedInNext() throws Exception {
         var consumerThread = new AtomicReference<Thread>();
         try(var generator = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {
                     while (!dispatcher.isCancelled()) {
                         Thread.onSpinWait();
@@ -329,7 +327,7 @@ public class AsyncGeneratorFlowCancellationTest {
         var consumerThread = new AtomicReference<Thread>();
         var emitterStopped = new CountDownLatch(1);
         try(var generator = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {
                     while (!dispatcher.isCancelled()) {
                         Thread.onSpinWait();
@@ -355,7 +353,7 @@ public class AsyncGeneratorFlowCancellationTest {
     public void cancelRacingAConsumerEnteringNextNeverHangs() throws Exception {
         for (int attempt = 0; attempt < RACE_ATTEMPTS; attempt++) {
             try(var generator = AsyncGeneratorFlow.builder()
-                    .executor(executor)
+                    .emitterExecutor(executor)
                     .<String>build(dispatcher -> {
                         try {
                             new CountDownLatch(1).await();
@@ -379,7 +377,7 @@ public class AsyncGeneratorFlowCancellationTest {
         var emitterRan = new AtomicBoolean();
 
         try(var generator = AsyncGeneratorFlow.builder()
-                .executor(manualExecutor)
+                .emitterExecutor(manualExecutor)
                 .<String>build(dispatcher -> emitterRan.set(true))) {
 
             generator.cancel(false);
@@ -393,7 +391,7 @@ public class AsyncGeneratorFlowCancellationTest {
     @Test
     public void aCompletedStreamKeepsItsResultWhenCancelledAfterwards() {
         try(var generator = AsyncGeneratorFlow.builder()
-                .executor(Runnable::run)
+                .emitterExecutor(Runnable::run)
                 .<String>build(dispatcher -> {
                     dispatcher.dispatchAsync(AsyncGenerator.Data.of(completedFuture("e1")));
                     dispatcher.dispatchAsync(AsyncGenerator.Data.done("END"));
@@ -415,7 +413,7 @@ public class AsyncGeneratorFlowCancellationTest {
         var stoppedOnCancel = new CountDownLatch(1);
 
         try(var generator = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .processor(processor)
                 .<String>build(dispatcher -> {
                     dispatcher.dispatchAsync(AsyncGenerator.Data.of(completedFuture("e1")));
@@ -447,7 +445,7 @@ public class AsyncGeneratorFlowCancellationTest {
         var processor = new BlockingQueueProcessor<String>();
 
         try( var cancelled = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .processor(processor)
                 .<String>build();
 
@@ -464,7 +462,7 @@ public class AsyncGeneratorFlowCancellationTest {
     public void cancelWithInterruptDoesNotInterruptAnotherTaskOfTheSameExecutor() throws Exception {
         var singleThread = Executors.newSingleThreadExecutor();
         try(var generator = AsyncGeneratorFlow.builder()
-                    .executor(singleThread)
+                    .emitterExecutor(singleThread)
                     .<String>build(dispatcher -> dispatcher.dispatchAsync(AsyncGenerator.Data.of(completedFuture("e1"))))) {
                 var otherTaskStarted = new CountDownLatch(1);
                 var otherTask = CompletableFuture.supplyAsync(() -> {
@@ -491,7 +489,7 @@ public class AsyncGeneratorFlowCancellationTest {
         var cleanup = new CountDownLatch(1);
         var cleanupInterrupted = new CompletableFuture<Boolean>();
         try(var generator = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {
                     dispatcher.dispatchAsync(AsyncGenerator.Data.done("END"));
                     try {
@@ -514,7 +512,7 @@ public class AsyncGeneratorFlowCancellationTest {
     public void cancelAfterAConcurrentNextStillReleasesTheFirstConsumer() throws Exception {
         var consumerThread = new AtomicReference<Thread>();
         try(var generator = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {
                     while (!dispatcher.isCancelled()) {
                         Thread.onSpinWait();
@@ -596,7 +594,7 @@ public class AsyncGeneratorFlowCancellationTest {
         var callersExecutor = Executors.newFixedThreadPool(1);
         try {
             var generator = AsyncGeneratorFlow.builder()
-                    .executor(callersExecutor)
+                    .emitterExecutor(callersExecutor)
                     .<String>build(dispatcher -> dispatcher.dispatchAsync(AsyncGenerator.Data.done("END")));
             assertEquals("END", generator.next().resultValue());
             generator.cancel(true);
@@ -624,7 +622,7 @@ public class AsyncGeneratorFlowCancellationTest {
             for (int attempt = 0; attempt < LEAK_ATTEMPTS; attempt++) {
                 var started = new CountDownLatch(1);
                 try(var generator = AsyncGeneratorFlow.builder()
-                        .executor(nonClearing)
+                        .emitterExecutor(nonClearing)
                         .<String>build(dispatcher -> {
                             started.countDown();
                             while (!Thread.currentThread().isInterrupted()) {
@@ -647,13 +645,13 @@ public class AsyncGeneratorFlowCancellationTest {
     @Test
     public void cancellingTheParentCancelsTheChildWithTheSameInterruptFlag() throws Exception {
         try(var parent = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {})) {
             var childInterrupted = new CountDownLatch(1);
             var childStarted = new CountDownLatch(1);
 
             try (var child = AsyncGeneratorFlow.builder()
-                    .executor(executor)
+                    .emitterExecutor(executor)
                     .cancelledBy(parent)
                     .<String>build(dispatcher -> {
                         childStarted.countDown();
@@ -676,13 +674,13 @@ public class AsyncGeneratorFlowCancellationTest {
     @Test
     public void cancellingTheParentWithoutInterruptDoesNotInterruptTheChild() throws Exception {
         try(var parent = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {})) {
             var childInterrupted = new CountDownLatch(1);
             var childStarted = new CountDownLatch(1);
 
             try (var child = AsyncGeneratorFlow.builder()
-                    .executor(executor)
+                    .emitterExecutor(executor)
                     .cancelledBy(parent)
                     .<String>build(dispatcher -> {
                         childStarted.countDown();
@@ -705,13 +703,13 @@ public class AsyncGeneratorFlowCancellationTest {
     @Test
     public void aChildOfAnAlreadyCancelledParentNeverRunsItsEmitter() {
         var parent = AsyncGeneratorFlow.builder()
-                .executor(Runnable::run)
+                .emitterExecutor(Runnable::run)
                 .<String>build(dispatcher -> {});
         parent.cancel(false);
         var emitterRan = new AtomicBoolean();
 
         try(var child = AsyncGeneratorFlow.builder()
-                .executor(Runnable::run)
+                .emitterExecutor(Runnable::run)
                 .cancelledBy(parent)
                 .<String>build(dispatcher -> emitterRan.set(true))) {
 
@@ -723,7 +721,7 @@ public class AsyncGeneratorFlowCancellationTest {
     @Test
     public void cancellingACompletedParentLeavesItsLinkedGeneratorsRunning() throws Exception {
         try(var parent = AsyncGeneratorFlow.builder()
-                .executor(Runnable::run)
+                .emitterExecutor(Runnable::run)
                 .<String>build(dispatcher -> dispatcher.dispatchAsync(AsyncGenerator.Data.done("END")))) {
 
             assertEquals("END", parent.next().resultValue());
@@ -732,7 +730,7 @@ public class AsyncGeneratorFlowCancellationTest {
             var childRelease = new CountDownLatch(1);
 
             try (var linkedBefore = AsyncGeneratorFlow.builder()
-                    .executor(executor)
+                    .emitterExecutor(executor)
                     .cancelledBy(parent)
                     .<String>build(dispatcher -> {
                         childStarted.countDown();
@@ -750,7 +748,7 @@ public class AsyncGeneratorFlowCancellationTest {
                 parent.onCancel(mayInterrupt -> lateListenerCalled.set(true));
 
                 try (var linkedAfter = AsyncGeneratorFlow.builder()
-                        .executor(executor)
+                        .emitterExecutor(executor)
                         .cancelledBy(parent)
                         .<String>build(dispatcher -> dispatcher.dispatchAsync(AsyncGenerator.Data.done("END")))) {
 
@@ -767,13 +765,13 @@ public class AsyncGeneratorFlowCancellationTest {
     @Test
     public void aParentCancelledBeforeItCompletesStillCancelsLateLinks() {
         var parent = AsyncGeneratorFlow.builder()
-                .executor(Runnable::run)
+                .emitterExecutor(Runnable::run)
                 .<String>build(dispatcher -> {});
         parent.cancel(false);
         assertEquals(CANCELLED, parent.next().resultValue());
 
         try(var child = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .cancelledBy(parent)
                 .<String>build(dispatcher -> {})) {
 
@@ -784,11 +782,11 @@ public class AsyncGeneratorFlowCancellationTest {
     @Test
     public void aChildConsumedToItsEndIsNoLongerLinkedToItsParent() {
         var parent = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {});
 
         try(var child = AsyncGeneratorFlow.builder()
-                .executor(Runnable::run)
+                .emitterExecutor(Runnable::run)
                 .cancelledBy(parent)
                 .<String>build(dispatcher -> dispatcher.dispatchAsync(AsyncGenerator.Data.done("END")))) {
             assertEquals("END", child.next().resultValue());
@@ -803,11 +801,11 @@ public class AsyncGeneratorFlowCancellationTest {
     @Test
     public void aChildWhoseEmitterFinishedButIsStillBeingConsumedIsCancelledWithItsParent() {
         var parent = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {});
 
         try(var child = AsyncGeneratorFlow.builder()
-                .executor(Runnable::run)
+                .emitterExecutor(Runnable::run)
                 .cancelledBy(parent)
                 .<String>build(dispatcher -> {
                     dispatcher.dispatchAsync(AsyncGenerator.Data.of(completedFuture("e1")));
@@ -827,10 +825,10 @@ public class AsyncGeneratorFlowCancellationTest {
             var childStarted = new CountDownLatch(1);
             var childInterrupted = new CountDownLatch(1);
             try(var parent = AsyncGeneratorFlow.builder()
-                    .executor(executor)
+                    .emitterExecutor(executor)
                     .<String>build(dispatcher -> {
                         var child = AsyncGeneratorFlow.builder()
-                                .executor(executor)
+                                .emitterExecutor(executor)
                                 .cancelledBy(dispatcher)
                                 .<String>build(childDispatcher -> {
                                     childStarted.countDown();
@@ -854,7 +852,7 @@ public class AsyncGeneratorFlowCancellationTest {
     @Test
     public void aProcessorModeChildConsumedToItsEndIsNoLongerLinkedToItsParent() {
         var parent = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {});
 
         var processor = new BlockingQueueProcessor<String>();
@@ -880,10 +878,10 @@ public class AsyncGeneratorFlowCancellationTest {
             var childStarted = new CountDownLatch(1);
             var parentInterruptedAfterChild = new CountDownLatch(1);
             try(var parent = AsyncGeneratorFlow.builder()
-                    .executor(executor)
+                    .emitterExecutor(executor)
                     .<String>build(dispatcher -> {
                         var child = AsyncGeneratorFlow.builder()
-                                .executor(executor)
+                                .emitterExecutor(executor)
                                 .cancelledBy(dispatcher)
                                 .<String>build(childDispatcher -> {
                                     childStarted.countDown();
@@ -915,10 +913,10 @@ public class AsyncGeneratorFlowCancellationTest {
                 var childStarted = new CountDownLatch(1);
                 var parentInterruptedAfterChild = new CountDownLatch(1);
                 try(var parent = AsyncGeneratorFlow.builder()
-                        .executor(executor)
+                        .emitterExecutor(executor)
                         .<String>build(dispatcher -> {
                             AsyncGeneratorFlow.builder()
-                                    .executor(Runnable::run)
+                                    .emitterExecutor(Runnable::run)
                                     .cancelledBy(dispatcher)
                                     .<String>build(childDispatcher -> {
                                         childStarted.countDown();
@@ -952,7 +950,7 @@ public class AsyncGeneratorFlowCancellationTest {
         var childStarted = new CountDownLatch(1);
         var parentInterruptedAfterChild = new CountDownLatch(1);
         try(var parent = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {
                     dispatcher.onCancel(mayInterrupt -> {
                         try {
@@ -962,7 +960,7 @@ public class AsyncGeneratorFlowCancellationTest {
                         }
                     });
                     AsyncGeneratorFlow.builder()
-                            .executor(Runnable::run)
+                            .emitterExecutor(Runnable::run)
                             .cancelledBy(dispatcher)
                             .<String>build(childDispatcher -> {
                                 childStarted.countDown();
@@ -994,7 +992,7 @@ public class AsyncGeneratorFlowCancellationTest {
                 .<String>build()
                 .close();
         assertThrows(RejectedExecutionException.class, () -> AsyncGeneratorFlow.builder()
-                .executor(command -> { throw new RejectedExecutionException(); })
+                .emitterExecutor(command -> { throw new RejectedExecutionException(); })
                 .cancelledBy(parent)
                 .<String>build(dispatcher -> {}));
 
@@ -1030,10 +1028,10 @@ public class AsyncGeneratorFlowCancellationTest {
             for (int attempt = 0; attempt < LEAK_ATTEMPTS; attempt++) {
                 var childStarted = new CountDownLatch(1);
                 try(var parent = AsyncGeneratorFlow.builder()
-                        .executor(nonClearing)
+                        .emitterExecutor(nonClearing)
                         .<String>build(dispatcher -> {
                             AsyncGeneratorFlow.builder()
-                                    .executor(Runnable::run)
+                                    .emitterExecutor(Runnable::run)
                                     .cancelledBy(dispatcher)
                                     .<String>build(childDispatcher -> {
                                         childStarted.countDown();
@@ -1070,7 +1068,7 @@ public class AsyncGeneratorFlowCancellationTest {
     @Test
     public void cancellationListeners() {
         var generator = AsyncGeneratorFlow.builder()
-                .executor(executor)
+                .emitterExecutor(executor)
                 .<String>build(dispatcher -> {});
         var calls = new CopyOnWriteArrayList<String>();
         var registeredCalls = new AtomicInteger();
