@@ -2,21 +2,86 @@
 
 
 
-<!-- "name: Unreleased" is a release tag -->
+<!-- "name: v6.1.0" is a release tag -->
 
-## [Unreleased](https://github.com/bsorrentino/java-async-generator/releases/tag/Unreleased) ()
+## [v6.1.0](https://github.com/bsorrentino/java-async-generator/releases/tag/v6.1.0) (2026-12-24)
+
+
+
+### Refactor
+
+ -  **AsyncGeneratorFlow**  replace BaseCancellable with Base in Generator class ([9af21f486bd028e](https://github.com/bsorrentino/java-async-generator/commit/9af21f486bd028e1fd8fabe874145740c58798f4))
+
+ -  **AsyncGenerator**  deprecate BaseCancellable ([8f6f4abed3892cf](https://github.com/bsorrentino/java-async-generator/commit/8f6f4abed3892cf55fb2ba6650db8ae2aa227287))
+
+ -  **FlowGeneratorTest**  Update executor to use virtual thread per task with custom name ([87cf614480c108e](https://github.com/bsorrentino/java-async-generator/commit/87cf614480c108e77f3f6dab353d098ad7375bc1))
+
+ -  **DefaultExecutor**  Introduce enum for executor types with factory methods ([71cb90bf5c18acd](https://github.com/bsorrentino/java-async-generator/commit/71cb90bf5c18acde89d06bf61b4b86f10fa3b2ac))
+
+ -  **CancellableDispatcher**  Update default executor to use virtual thread per task ([969da7e80d28020](https://github.com/bsorrentino/java-async-generator/commit/969da7e80d28020d768cda2d45292f92d65d8c76))
+
+ -  **AsyncGeneratorFlow**  Allowing to provide an external iterator executor. ([9d5a25306d41984](https://github.com/bsorrentino/java-async-generator/commit/9d5a25306d41984b4f9514b4dada5c6cca4718da))
+             > work on #14
+
+ -  Allowing AsyncGenerator Base implementation to accept an external iterator executor. ([52192c109bb1727](https://github.com/bsorrentino/java-async-generator/commit/52192c109bb1727e873fab0b7255497be04ac934))
+             > work on #14
+
+
+### Test
+
+ -  **AsyncGeneratorTest**  update AsyncGeneratorWithResult to extend Base instead of BaseCancellable ([e4833a28b783bbe](https://github.com/bsorrentino/java-async-generator/commit/e4833a28b783bbe8a5ccedcbf9529ce93ab8c96f))
+
+ -  **MemoryLeakTest**  replace usage of deprecated class AsyncGenerator.WithResult ([f45d4e760bef3d3](https://github.com/bsorrentino/java-async-generator/commit/f45d4e760bef3d3515ec87e085399c444205aebc))
+
+ -  **MemoryLeakTest**  replace usage of deprecated class AsyncGenerator.WithResult ([0ebe5f82aec55c8](https://github.com/bsorrentino/java-async-generator/commit/0ebe5f82aec55c82e6fcf4a71da8fbb1fcbb54fd))
+
+ -  Rename executor to emitterExecutor ([0c10202e4b385f7](https://github.com/bsorrentino/java-async-generator/commit/0c10202e4b385f7154c9fa54c8e9352392aa0e4a))
+             > work on #14
+
+
+
+### ALM
+
+ -  bump to next version 6.1.0 ([de7141fab1f0063](https://github.com/bsorrentino/java-async-generator/commit/de7141fab1f006347da112c88d829cee3825172f))
+
+ -  disable java 21 preview features ([1bdea52fb15cb86](https://github.com/bsorrentino/java-async-generator/commit/1bdea52fb15cb86fb8daab1d29ac353fc3852a62))
+
+ -  bump to next dev version 6.0-SNAPSHOT ([d1a6e7ff49add79](https://github.com/bsorrentino/java-async-generator/commit/d1a6e7ff49add791b1a9717a860178a10f188c5f))
+
+
+
+
+
+
+<!-- "name: v6.0.0" is a release tag -->
+
+## [v6.0.0](https://github.com/bsorrentino/java-async-generator/releases/tag/v6.0.0) (2026-12-23)
 
 ### Features
 
  *  **DefaultExecutor**  change build method to start thread per task avoid to use ExecutorService ([34dd7daf360ced9](https://github.com/bsorrentino/java-async-generator/commit/34dd7daf360ced939f2b2407e55e9df44c2c4f1c))
-   
 
+ *  add DefaultExecutor interface with builder for virtual thread execution ([e5ad60f46603a55](https://github.com/bsorrentino/java-async-generator/commit/e5ad60f46603a55ee467335bc896177fe3c1b044))
+
+
+
+### Refactor
+
+ -  update GeneratorSubscriber to use AsyncGeneratorFlow for improved data processing ([b3b7f2d557a5e53](https://github.com/bsorrentino/java-async-generator/commit/b3b7f2d557a5e53663166262fcb61ce89d8aa5dd))
+
+ -  simplify completion handling in forEachAsync method of GeneratorPublisher ([832d84f0c491f9d](https://github.com/bsorrentino/java-async-generator/commit/832d84f0c491f9d69f5b403b6acf87aefd5bf26f))
+
+ -  replace LinkedBlockingQueue with BlockingQueueProcessor in AsyncGenerator fromPublisher method ([2a6eb4df5befc50](https://github.com/bsorrentino/java-async-generator/commit/2a6eb4df5befc50f718bbcfd5ee8f17b29c5a3dd))
+
+ -  replace default executor with DefaultExecutor in CancellableDispatcher ([9516333af9dca29](https://github.com/bsorrentino/java-async-generator/commit/9516333af9dca294d95ae01e311c157a9dd1a462))
+
+ -  replace ExecutorService with DefaultExecutor in AsyncGenerator ([4991fa59c9b7e16](https://github.com/bsorrentino/java-async-generator/commit/4991fa59c9b7e16b9fc85ab4efae8c9da0e8f112))
 
 
 ### Test
 
  -  **AsyncGenerator**  improve cancellation tests with CountDownLatch for better synchronization ([d6a05c5a38e7d93](https://github.com/bsorrentino/java-async-generator/commit/d6a05c5a38e7d9320e1826d815adc9927922692f))
-            
+
  -  **AsyncGeneratoFlowCancellationTest**  add new verification: ([b8d6e4abf1895be](https://github.com/bsorrentino/java-async-generator/commit/b8d6e4abf1895bed9d27017b9f1447d5490af218))
              > - theDefaultEmitterThreadTerminatesAfterItsTaskCompletes
  > - theDefaultEmitterThreadTerminatesAfterItsTaskThrows
@@ -24,21 +89,39 @@
  > from PR #13
 
  -  improve cancellation handling in AsyncGenerator and FlowGenerator tests ([cb27b3377a631cf](https://github.com/bsorrentino/java-async-generator/commit/cb27b3377a631cfefc34d6feb6dddae36c91a51b))
-            
+
+ -  fix CountDownLatch count in asyncGeneratorForEachCancelTest ([50c457a5a0da68c](https://github.com/bsorrentino/java-async-generator/commit/50c457a5a0da68ccf37967591f18a306408af48b))
+
+ -  replace cached thread pool with DefaultExecutor in AsyncGeneratorFlow tests ([9b77d240ac95841](https://github.com/bsorrentino/java-async-generator/commit/9b77d240ac958411f032463f8626a16ab27a5401))
+
 
 ### Documentation
+
+ -  update changeme ([b271db99c767316](https://github.com/bsorrentino/java-async-generator/commit/b271db99c76731619662bcd6b8b3dd0d19832ec9))
 
  -  update changelog ([3dffa900a9b3a71](https://github.com/bsorrentino/java-async-generator/commit/3dffa900a9b3a71dd4835253effe76db3ae63b77))
 
  -  update changelog ([e32ece4070a1fef](https://github.com/bsorrentino/java-async-generator/commit/e32ece4070a1fefff3a900883f73cd45eba5ba07))
 
 
-### ALM 
+### ALM
+
+ -  bump to next version 6.0.0 ([fa29643de270826](https://github.com/bsorrentino/java-async-generator/commit/fa29643de27082690178d9a115a8543775dfd217))
+
+ -  merge from develop ([ea12a0135d8f3ca](https://github.com/bsorrentino/java-async-generator/commit/ea12a0135d8f3ca940f811ff7c2e482e065ab6af))
 
  -  bump to next version 5.2.1 ([e19a5f48544e2ac](https://github.com/bsorrentino/java-async-generator/commit/e19a5f48544e2ac9be6e8275686199860710b977))
-   
+
  -  bump to next dev version 5.2-SNAPSHOT ([cf0d445df89ba8d](https://github.com/bsorrentino/java-async-generator/commit/cf0d445df89ba8da53a4a9524096b5eed44707c5))
-   
+
+ -  add maven-compiler-plugin configuration for Java 21 preview features ([14c3a74fcafc6d8](https://github.com/bsorrentino/java-async-generator/commit/14c3a74fcafc6d86219819e40e8a3436fdc36f60))
+
+ -  update JDK version to 21 in deployment configuration files ([54cdf8692ea9b0a](https://github.com/bsorrentino/java-async-generator/commit/54cdf8692ea9b0a0b59cfe83c7c2c45ad0b414f1))
+
+ -  update version to 6.0-SNAPSHOT in pom.xml ([050292f36fe9e38](https://github.com/bsorrentino/java-async-generator/commit/050292f36fe9e38f2cc05bb0ecdc5743d7d53af4))
+
+ -  update Maven compiler source and target to 21 ([81da93624db0e98](https://github.com/bsorrentino/java-async-generator/commit/81da93624db0e9845cbde17d7c4e3134ca96bd5d))
+
 
 
 
