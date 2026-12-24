@@ -94,7 +94,9 @@ public interface AsyncGenerator<E> extends Iterable<E> {
      *
      * @param <E> the type of elements
      */
-    abstract class Base<E> implements AsyncGenerator<E>, AutoCloseable {
+    abstract class Base<E> implements AsyncGenerator<E>, Cancellable<E>, AutoCloseable {
+
+        private final AtomicBoolean cancelled = new AtomicBoolean(false);
 
         private static final Cleaner CLEANER = Cleaner.create();
 
@@ -107,17 +109,18 @@ public interface AsyncGenerator<E> extends Iterable<E> {
             this.executor = null;
         }
 
-        private void registerCleaner(Executor executor) {
-            if( executor instanceof ExecutorService executorService) {
-                this.cleanable = CLEANER.register(this, new CleanupAction(executorService, closed));
-            }
-        }
         /**
          * Creates a new Base instance and registers it with the Cleaner for automatic cleanup.
          */
         protected Base( Executor executor ) {
             this.executor = executor;
             registerCleaner(executor);
+        }
+
+        private void registerCleaner(Executor executor) {
+            if( executor instanceof ExecutorService executorService) {
+                this.cleanable = CLEANER.register(this, new CleanupAction(executorService, closed));
+            }
         }
 
         @Override
@@ -128,6 +131,34 @@ public interface AsyncGenerator<E> extends Iterable<E> {
                 registerCleaner(executor);
             }
             return executor;
+        }
+        @Override
+        public boolean isCancelled() {
+            return cancelled.get();
+        }
+
+        /**
+         * Requests cancellation of the generator.
+         * <p>
+         * This method sets the cancelled flag and closes the executor to release resources.
+         * If {@code mayInterruptIfRunning} is {@code true}, the executor will be shut down
+         * immediately, interrupting any running tasks.
+         *
+         * @param mayInterruptIfRunning if {@code true}, interrupt running tasks
+         * @return {@code true} if cancellation was successful, {@code false} if already cancelled
+         */
+        @Override
+        public boolean cancel(boolean mayInterruptIfRunning) {
+            if (cancelled.compareAndSet(false, true)) {
+                close();
+                if (mayInterruptIfRunning && executor instanceof ExecutorService executorService) {
+                    if (!executorService.isTerminated()) {
+                        executorService.shutdownNow();
+                    }
+                }
+                return true;
+            }
+            return false;
         }
 
         /**
@@ -175,52 +206,27 @@ public interface AsyncGenerator<E> extends Iterable<E> {
                 }
     }
 
-    abstract class BaseCancellable<E> extends Base<E> implements Cancellable<E> {
+    /**
+     *
+     * @param <E> the type of elements in the generator
+     * @deprecated use {@link Base} instead
+     */
+    @Deprecated(since = "6.1.0", forRemoval = true)
+    abstract class BaseCancellable<E> extends Base<E>  {
+        public BaseCancellable() {
+            super();
+        }
 
-        private final AtomicBoolean cancelled = new AtomicBoolean(false);
-
-        protected BaseCancellable(Executor executor) {
+        public BaseCancellable(Executor executor) {
             super(executor);
         }
-        protected BaseCancellable() {
-            super(null);
-        }
-
-        @Override
-        public boolean isCancelled() {
-            return cancelled.get();
-        }
-
-        /**
-         * Requests cancellation of the generator.
-         * <p>
-         * This method sets the cancelled flag and closes the executor to release resources.
-         * If {@code mayInterruptIfRunning} is {@code true}, the executor will be shut down
-         * immediately, interrupting any running tasks.
-         *
-         * @param mayInterruptIfRunning if {@code true}, interrupt running tasks
-         * @return {@code true} if cancellation was successful, {@code false} if already cancelled
-         */
-        @Override
-        public boolean cancel(boolean mayInterruptIfRunning) {
-            if (cancelled.compareAndSet(false, true)) {
-                close();
-                if (mayInterruptIfRunning && executor instanceof ExecutorService executorService) {
-                    if (!executorService.isTerminated()) {
-                        executorService.shutdownNow();
-                    }
-                }
-                return true;
-            }
-            return false;
-        }
-
     }
 
     /**
      * An asynchronous generator decorator that allows retrieving the result value of the asynchronous operation, if any.
      *
      * @param <E> the type of elements in the generator
+     * @deprecated
      */
     @Deprecated(since = "6.1.0", forRemoval = true)
     class WithResult<E> extends BaseCancellable<E> implements HasResultValue {
@@ -284,7 +290,6 @@ public interface AsyncGenerator<E> extends Iterable<E> {
      *
      * @param <E> the type of elements in the generator
      */
-    @Deprecated(since = "6.1.0", forRemoval = true)
     class WithEmbed<E> extends BaseCancellable<E> implements HasResultValue {
         protected final Deque<Embed<E>> generatorStack = new ArrayDeque<>(2);
         private final Deque<Optional<Object>> returnValueStack = new ArrayDeque<>(2);
@@ -517,7 +522,7 @@ public interface AsyncGenerator<E> extends Iterable<E> {
      * @param <U>         the type of elements in the new generator
      * @return a generator with mapped elements
      */
-    default <U> AsyncGenerator<U> map(Function<E, U> mapFunction) {
+    default <U> Base<U> map(Function<E, U> mapFunction) {
         return new Mapper<>(this, mapFunction);
     }
 
@@ -528,7 +533,7 @@ public interface AsyncGenerator<E> extends Iterable<E> {
      * @param <U>         the type of elements in the new generator
      * @return a generator with mapped and flattened elements
      */
-    default <U> AsyncGenerator<U> flatMap(Function<E, CompletableFuture<U>> mapFunction) {
+    default <U> Base<U> flatMap(Function<E, CompletableFuture<U>> mapFunction) {
         return new FlatMapper<>(this, mapFunction);
     }
 
@@ -671,7 +676,7 @@ public interface AsyncGenerator<E> extends Iterable<E> {
      * @param iterator the iterator containing elements to collect
      * @return an AsyncGenerator instance with collected elements
      */
-    static <E> AsyncGenerator<E> from(Iterator<E> iterator) {
+    static <E> Base<E> from(Iterator<E> iterator) {
         return new Base<>() {
             @Override
             public Data<E> next() {
@@ -748,7 +753,7 @@ class InternalIterator<E> implements Iterator<E>, AsyncGenerator.HasResultValue,
     }
 }
 
-class Mapper<E, U> extends AsyncGenerator.BaseCancellable<U> implements AsyncGenerator.HasResultValue {
+class Mapper<E, U> extends AsyncGenerator.Base<U> implements AsyncGenerator.HasResultValue {
 
     protected final AsyncGenerator<E> delegate;
     final Function<E, U> mapFunction;
@@ -801,7 +806,7 @@ class Mapper<E, U> extends AsyncGenerator.BaseCancellable<U> implements AsyncGen
     }
 }
 
-class FlatMapper<E, U> extends AsyncGenerator.BaseCancellable<U> implements AsyncGenerator.HasResultValue {
+class FlatMapper<E, U> extends AsyncGenerator.Base<U> implements AsyncGenerator.HasResultValue {
 
     protected final AsyncGenerator<E> delegate;
     final Function<E, CompletableFuture<U>> mapFunction;
