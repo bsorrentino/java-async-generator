@@ -488,7 +488,7 @@ public class AsyncGeneratorTest {
 
     }
 
-    static class AsyncGeneratorWithResult extends AsyncGenerator.BaseCancellable<String> implements AsyncGenerator.HasResultValue {
+    static class AsyncGeneratorWithResult extends AsyncGenerator.Base<String> implements AsyncGenerator.HasResultValue {
         final List<String> elements;
         int index = -1;
         Object result;
