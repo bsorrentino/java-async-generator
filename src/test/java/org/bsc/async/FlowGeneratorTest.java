@@ -17,7 +17,7 @@ public class FlowGeneratorTest {
     @Test
     public void flowGeneratorSubscriberTest() throws Exception {
 
-        final var executor = DefaultExecutor.builder().build();
+        final var executor = DefaultExecutor.VIRTUAL_THREAD_PER_TASK.withName("AsyncGenerator");
 
         final var publisher = new SubmissionPublisher<String>();
 
@@ -105,7 +105,7 @@ public class FlowGeneratorTest {
     @Test
     public void flowGeneratorSubscriberAndCancelTest() throws Exception {
         final var countDownLatch = new CountDownLatch(4);
-        final var executor = DefaultExecutor.builder().build();
+        final var executor = DefaultExecutor.VIRTUAL_THREAD_PER_TASK.withName("AsyncGenerator");
 
         final var publisher = new SubmissionPublisher<String>();
 
