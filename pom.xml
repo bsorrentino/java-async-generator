@@ -124,9 +124,11 @@
                 <version>3.13.0</version>
                 <configuration>
                     <release>21</release>
+<!--
                     <compilerArgs>
-                        <arg>--enable-preview</arg>
+                        <arg>&#45;&#45;enable-preview</arg>
                     </compilerArgs>
+-->
                 </configuration>
             </plugin>
 
